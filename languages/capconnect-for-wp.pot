@@ -761,3 +761,45 @@ msgstr ""
 #: includes/class-cap-settings.php
 msgid "Dismiss notice"
 msgstr ""
+
+msgid "Dashboard"
+msgstr ""
+
+msgid "Verification overview"
+msgstr ""
+
+msgid "Totals are recorded from the time this feature is installed. Connection tests are not included."
+msgstr ""
+
+msgid "Verified"
+msgstr ""
+
+msgid "Rejected"
+msgstr ""
+
+msgid "Technical errors"
+msgstr ""
+
+msgid "All time"
+msgstr ""
+
+msgid "Last 7 days"
+msgstr ""
+
+msgid "Daily verification results for the last 7 days"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Statistics are currently unavailable."
+msgstr ""
+
+msgid "Verification chart"
+msgstr ""
+
+msgid "View debug log"
+msgstr ""
+
+msgid "Back to dashboard"
+msgstr ""

@@ -983,22 +983,94 @@ class Capconnect_Settings
                     margin-top: 20px;
                     padding: 0;
                 }
+                .capconnect-dashboard { max-width: 1200px; }
+                .capconnect-dashboard > h2 { margin: 2px 0 20px; }
+                .capconnect-stat-cards { display: flex; flex-wrap: wrap; gap: 14px; }
+                .capconnect-stat-card { position: relative; background: #f6f8fa; border: 1px solid #e0e5ea; border-radius: 8px; padding: 18px 18px 16px; flex: 1 1 160px; display: flex; flex-direction: column; gap: 5px; color: #394a59; }
+                .capconnect-stat-card::before { content: ''; position: absolute; left: 0; top: 18px; width: 3px; height: 32px; background: currentColor; border-radius: 0 3px 3px 0; }
+                .capconnect-stat-card strong { color: #172b3b; font-size: 2em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+                .capconnect-stat-period { color: #596c7a; }
+                .capconnect-stat-card .capconnect-debug-link { align-self: flex-start; margin-top: 8px; }
+                .capconnect-stat-card.capconnect-stat-verified { color: #00783b; }
+                .capconnect-stat-card.capconnect-stat-rejected { color: #b32d2e; }
+                .capconnect-stat-card.capconnect-stat-technical { color: #805600; }
+                .capconnect-chart-card { margin-top: 24px; border: 1px solid #e0e5ea; border-radius: 8px; padding: 20px 20px 14px; }
+                .capconnect-chart-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+                .capconnect-chart-header h3 { margin: 0; }
+                .capconnect-chart-legend { display: flex; flex-wrap: wrap; gap: 10px 20px; color: #394a59; }
+                .capconnect-legend-item { display: inline-flex; align-items: center; gap: 7px; }
+                .capconnect-legend-line { display: inline-block; width: 22px; border-top: 3px solid currentColor; }
+                .capconnect-legend-item.capconnect-series-verified .capconnect-legend-line { color: #00783b; }
+                .capconnect-legend-item.capconnect-series-rejected .capconnect-legend-line { color: #b32d2e; border-top-style: dashed; }
+                .capconnect-legend-item.capconnect-series-technical .capconnect-legend-line { color: #805600; border-top-style: dotted; }
+                .capconnect-chart-scroll { overflow-x: auto; margin-top: 15px; }
+                .capconnect-chart-scroll:focus-visible { outline: 2px solid #2271b1; outline-offset: -2px; }
+                .capconnect-chart-inner { min-width: 650px; }
+                .capconnect-chart-layout { display: flex; }
+                .capconnect-chart-axis { width: 46px; flex: 0 0 46px; position: relative; height: 230px; color: #596c7a; font-variant-numeric: tabular-nums; text-align: right; }
+                .capconnect-chart-axis span { position: absolute; right: 10px; transform: translateY(-50%); }
+                .capconnect-chart-axis span:nth-child(1) { top: 19.05%; }
+                .capconnect-chart-axis span:nth-child(2) { top: 54.76%; }
+                .capconnect-chart-axis span:nth-child(3) { top: 90.48%; }
+                .capconnect-chart-plot { height: 230px; flex: 1; min-width: 0; position: relative; }
+                .capconnect-chart-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+                .capconnect-chart-grid { stroke: #e5ebef; stroke-width: 1; vector-effect: non-scaling-stroke; }
+                .capconnect-chart-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+                .capconnect-chart-point { position: absolute; left: 50%; width: 8px; height: 8px; box-sizing: border-box; border: 2px solid; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); pointer-events: none; }
+                .capconnect-chart-line.capconnect-series-verified { stroke: #00783b; }
+                .capconnect-chart-point.capconnect-series-verified { border-color: #00783b; }
+                .capconnect-chart-line.capconnect-series-rejected { stroke: #b32d2e; }
+                .capconnect-chart-point.capconnect-series-rejected { border-color: #b32d2e; }
+                .capconnect-chart-line.capconnect-series-rejected { stroke-dasharray: 8 4; }
+                .capconnect-chart-line.capconnect-series-technical { stroke: #805600; }
+                .capconnect-chart-point.capconnect-series-technical { border-color: #805600; }
+                .capconnect-chart-line.capconnect-series-technical { stroke-dasharray: 2 4; }
+                .capconnect-chart-targets { position: absolute; inset: 0; display: flex; }
+                .capconnect-chart-target { position: relative; flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; cursor: crosshair; }
+                .capconnect-chart-target:hover, .capconnect-chart-target:focus { background: rgba(34, 113, 177, .05); z-index: 2; }
+                .capconnect-chart-target:focus-visible { outline: 2px solid #2271b1; outline-offset: -2px; }
+                .capconnect-chart-tooltip { display: none; position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: 190px; box-sizing: border-box; padding: 12px; background: #172b3b; color: #fff; border-radius: 6px; box-shadow: 0 5px 18px rgba(23, 43, 59, .2); text-align: left; font-size: 13px; line-height: 1.5; cursor: default; }
+                .capconnect-chart-target:first-child .capconnect-chart-tooltip { left: 4px; transform: none; }
+                .capconnect-chart-target:last-child .capconnect-chart-tooltip { left: auto; right: 4px; transform: none; }
+                .capconnect-chart-target:not([data-dismissed]):hover .capconnect-chart-tooltip, .capconnect-chart-target:not([data-dismissed]):focus .capconnect-chart-tooltip { display: block; }
+                .capconnect-chart-tooltip > strong { display: block; padding-bottom: 6px; margin-bottom: 5px; border-bottom: 1px solid #536777; }
+                .capconnect-tooltip-row, .capconnect-tooltip-row > span { display: flex; align-items: center; gap: 7px; }
+                .capconnect-tooltip-row { justify-content: space-between; }
+                .capconnect-tooltip-row i { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+                .capconnect-tooltip-row.capconnect-series-verified i { background: #61dc98; }
+                .capconnect-tooltip-row.capconnect-series-rejected i { background: #ff9898; }
+                .capconnect-tooltip-row.capconnect-series-technical i { background: #ffd16c; }
+                .capconnect-chart-dates { display: flex; margin-left: 46px; color: #596c7a; text-align: center; font-variant-numeric: tabular-nums; }
+                .capconnect-chart-dates span { flex: 1; min-width: 0; }
+                @media (forced-colors: active) {
+                    .capconnect-chart-line { stroke: CanvasText !important; }
+                    .capconnect-chart-point { border-color: CanvasText !important; background: Canvas; }
+                    .capconnect-chart-tooltip { border: 1px solid CanvasText; }
+                }
             </style>
 
             <div class="nav-tab-wrapper capconnect-nav-tab-wrapper" role="tablist" aria-label="CapConnect">
+                <a href="#dashboard" class="nav-tab" data-tab="dashboard"><?php esc_html_e('Dashboard', 'capconnect-for-wp'); ?></a>
                 <a href="#connection" class="nav-tab nav-tab-active" data-tab="connection"><?php esc_html_e('Connection', 'capconnect-for-wp'); ?></a>
                 <a href="#forms" class="nav-tab" data-tab="forms"><?php esc_html_e('Integrations', 'capconnect-for-wp'); ?></a>
                 <?php if (class_exists('WooCommerce')) : ?>
                     <a href="#woocommerce" class="nav-tab" data-tab="woocommerce"<?php echo Capconnect_WooCommerce::isEnabled() ? '' : ' hidden style="display: none;"'; ?>><?php esc_html_e('WooCommerce', 'capconnect-for-wp'); ?></a>
                 <?php endif; ?>
                 <a href="#styling" class="nav-tab" data-tab="styling"><?php esc_html_e('Styling', 'capconnect-for-wp'); ?></a>
-                <a href="#debug" class="nav-tab" data-tab="debug"><?php esc_html_e('Debug', 'capconnect-for-wp'); ?></a>
                 <a href="#labels" class="nav-tab" data-tab="labels"><?php esc_html_e('Labels', 'capconnect-for-wp'); ?></a>
             </div>
 
             <form id="capconnect-settings-form" method="post" action="options.php">
                 <?php settings_fields('capconnect_settings_group'); ?>
                 <input type="hidden" name="capconnect_current_edit_locale" value="<?php echo esc_attr(self::getCurrentLanguage()); ?>" />
+
+                <div id="capconnect-tab-dashboard" class="capconnect-tab-content" style="display: none;">
+                    <?php Capconnect_Statistics::render(); ?>
+                    <div id="capconnect-tab-debug" hidden>
+                        <p><a href="#dashboard" class="capconnect-dashboard-link"><?php esc_html_e('Back to dashboard', 'capconnect-for-wp'); ?></a></p>
+                        <?php Capconnect_Monitor::render(); ?>
+                    </div>
+                </div>
 
                 <!-- Connection Tab -->
                 <div id="capconnect-tab-connection" class="capconnect-tab-content">
@@ -1042,10 +1114,6 @@ class Capconnect_Settings
                 <!-- Labels Tab -->
                 <div id="capconnect-tab-labels" class="capconnect-tab-content" style="display: none;">
                     <?php $this->renderSettingsSection('capconnect-settings', 'capconnect_labels_section'); ?>
-                </div>
-
-                <div id="capconnect-tab-debug" class="capconnect-tab-content" style="display: none;">
-                    <?php Capconnect_Monitor::render(); ?>
                 </div>
 
                 <div class="capconnect-submit-wrapper">
@@ -1153,6 +1221,14 @@ class Capconnect_Settings
                 var $tabs = $('.capconnect-nav-tab-wrapper .nav-tab');
                 var $tabContents = $('.capconnect-tab-content');
                 var $wooToggle = $('input[type="checkbox"][name="capconnect_woocommerce_enabled"]');
+                // Show daily details on touch and allow dismissing them with Escape.
+                $('.capconnect-chart-target').on('click', function () {
+                    $(this).removeAttr('data-dismissed').trigger('focus');
+                }).on('keydown', function (event) {
+                    if (event.key === 'Escape') $(this).attr('data-dismissed', '');
+                }).on('mouseenter focus', function () {
+                    $(this).removeAttr('data-dismissed');
+                });
                 $('.capconnect-nav-tab-wrapper').attr('role', 'tablist');
                 $tabs.each(function () {
                     var id = $(this).data('tab');
@@ -1162,19 +1238,36 @@ class Capconnect_Settings
 
                 /** Selects an available tab without interpreting URL fragments as selectors. */
                 function switchTab(tabId) {
-                    var $selected = $tabs.filter(function () { return $(this).data('tab') === tabId && !this.hidden; });
+                    var debug = tabId === 'debug';
+                    var panelId = debug ? 'dashboard' : tabId;
+                    var $selected = $tabs.filter(function () { return $(this).data('tab') === panelId && !this.hidden; });
                     if (!$selected.length) {
                         tabId = 'forms';
+                        panelId = 'forms';
                         $selected = $tabs.filter('[data-tab="forms"]');
                     }
                     $tabs.removeClass('nav-tab-active').attr({'aria-selected': 'false', tabindex: '-1'});
                     $selected.addClass('nav-tab-active').attr({'aria-selected': 'true', tabindex: '0'});
                     $tabContents.hide().attr('hidden', true);
-                    document.getElementById('capconnect-tab-' + tabId).hidden = false;
-                    $('#capconnect-tab-' + tabId).show();
+                    document.getElementById('capconnect-tab-' + panelId).hidden = false;
+                    $('#capconnect-tab-' + panelId).show();
+                    $('.capconnect-dashboard').prop('hidden', debug);
+                    $('#capconnect-tab-debug').prop('hidden', !debug);
+                    $('.capconnect-submit-wrapper').toggle(panelId !== 'dashboard');
                     try { sessionStorage.setItem('capconnect_active_tab', tabId); } catch (error) { /* Storage is optional. */ }
                     window.location.hash = tabId;
                 }
+
+                $('.capconnect-debug-link').on('click', function (event) {
+                    event.preventDefault();
+                    switchTab('debug');
+                    $('.capconnect-dashboard-link').trigger('focus');
+                });
+                $('.capconnect-dashboard-link').on('click', function (event) {
+                    event.preventDefault();
+                    switchTab('dashboard');
+                    $('.capconnect-debug-link').first().trigger('focus');
+                });
 
                 /** Updates the WooCommerce tab immediately while retaining its submitted settings. */
                 function syncWooCommerceTab() {

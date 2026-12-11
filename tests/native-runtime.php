@@ -89,6 +89,7 @@ function wp_remote_retrieve_body($response) { return $response['body']; }
 function wp_remote_retrieve_header($response, $name) { return 'application/json'; }
 /** Clears verifier flags only in memory. */
 function delete_option($key) { unset($GLOBALS['options'][$key]); }
+class Capconnect_Statistics { /** Discards verification outcomes in isolated tests. */ public static function record(string $outcome): void {} }
 require dirname(__DIR__) . '/includes/class-cap-verifier.php';
 require dirname(__DIR__) . '/includes/class-cap-woocommerce.php';
 require dirname(__DIR__) . '/includes/class-cap-integrations.php';

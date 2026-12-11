@@ -43,6 +43,7 @@ class Capconnect_Settings {
     public static function getEndpoint(): string { return 'https://cap.example.test/site'; }
 }
 require dirname(__DIR__) . '/includes/class-cap-monitor.php';
+class Capconnect_Statistics { /** Discards verification outcomes in isolated tests. */ public static function record(string $outcome): void {} }
 require dirname(__DIR__) . '/includes/class-cap-verifier.php';
 /** Supplies a fixture origin without accessing WordPress. */
 function home_url($path = '') { return 'https://example.test' . $path; }

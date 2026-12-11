@@ -44,3 +44,22 @@ foreach (['capconnect_', 'tpow_'] as $prefix) {
 delete_transient('capconnect_probe_throttle');
 delete_option('capconnect_prefix_migration_version');
 delete_metadata('user', 0, 'capconnect_woocommerce_notice_dismissed_' . get_current_blog_id(), '', true);
+
+/** Removes the current site's aggregate statistics during uninstall. */
+function capconnect_delete_statistics(): void
+{
+    global $wpdb;
+    $table = $wpdb->prefix . 'capconnect_statistics';
+    $wpdb->query("DROP TABLE IF EXISTS {$table}");
+    delete_option('capconnect_statistics_version');
+}
+
+if (is_multisite()) {
+    foreach (get_sites(['fields' => 'ids', 'number' => 0]) as $site_id) {
+        switch_to_blog((int) $site_id);
+        capconnect_delete_statistics();
+        restore_current_blog();
+    }
+} else {
+    capconnect_delete_statistics();
+}

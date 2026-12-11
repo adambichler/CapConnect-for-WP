@@ -59,6 +59,7 @@ $pucChecker = PucFactory::buildUpdateChecker(
 );
 $pucChecker->getVcsApi()->enableReleaseAssets();
 
+require_once CAPCONNECT_PLUGIN_DIR . 'includes/class-cap-statistics.php';
 require_once CAPCONNECT_PLUGIN_DIR . 'includes/class-cap-verifier.php';
 require_once CAPCONNECT_PLUGIN_DIR . 'includes/class-cap-settings.php';
 require_once CAPCONNECT_PLUGIN_DIR . 'includes/class-cap-monitor.php';
@@ -79,6 +80,8 @@ foreach ([
         class_alias($capconnectClass, $legacyClass);
     }
 }
+
+add_action('init', [Capconnect_Statistics::class, 'install'], 1);
 
 (new Capconnect_Settings())->init();
 (new Capconnect_Monitor())->init();

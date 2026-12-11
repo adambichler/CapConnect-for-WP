@@ -15,6 +15,7 @@ class Capconnect_Verifier
     {
         // A missing token must never be allowed or sent to the verification endpoint.
         if (trim($token) === '') {
+            Capconnect_Statistics::record('rejected');
             return false;
         }
 
@@ -22,6 +23,7 @@ class Capconnect_Verifier
 
         if (is_wp_error($response)) {
             Capconnect_Settings::sendAlertEmail($response->get_error_message());
+            Capconnect_Statistics::record('technical');
             return $this->failOpen();
         }
 
@@ -32,6 +34,7 @@ class Capconnect_Verifier
                 __('Server responded with HTTP status code %d', 'capconnect-for-wp'),
                 $statusCode
             ));
+            Capconnect_Statistics::record('technical');
             return $this->failOpen();
         }
 
@@ -41,6 +44,7 @@ class Capconnect_Verifier
                 __('Server responded with HTTP status code %d', 'capconnect-for-wp'),
                 $statusCode
             ));
+            Capconnect_Statistics::record('technical');
             return false;
         }
 
@@ -49,12 +53,14 @@ class Capconnect_Verifier
 
         if (json_last_error() !== JSON_ERROR_NONE) {
             Capconnect_Settings::sendAlertEmail(__('Cap server returned invalid JSON.', 'capconnect-for-wp'));
+            Capconnect_Statistics::record('technical');
             return false;
         }
 
         $contentType = wp_remote_retrieve_header($response, 'content-type');
         if (! $this->isValidCapResponse($data, $contentType)) {
             Capconnect_Settings::sendAlertEmail(__('Cap server returned an unexpected response.', 'capconnect-for-wp'));
+            Capconnect_Statistics::record('technical');
             return false;
         }
 
@@ -63,6 +69,7 @@ class Capconnect_Verifier
             Capconnect_Monitor::schedule();
         }
 
+        Capconnect_Statistics::record($data['success'] ? 'verified' : 'rejected');
         return $data['success'];
     }
 

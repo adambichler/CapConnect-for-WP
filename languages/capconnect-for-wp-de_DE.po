@@ -859,3 +859,45 @@ msgstr "Integrationen öffnen"
 #: includes/class-cap-settings.php
 msgid "Dismiss notice"
 msgstr "Hinweis ausblenden"
+
+msgid "Dashboard"
+msgstr "Dashboard"
+
+msgid "Verification overview"
+msgstr "Übersicht der Prüfungen"
+
+msgid "Totals are recorded from the time this feature is installed. Connection tests are not included."
+msgstr "Die Gesamtzahlen werden ab Installation dieser Funktion erfasst. Verbindungstests sind nicht enthalten."
+
+msgid "Verified"
+msgstr "Verifiziert"
+
+msgid "Rejected"
+msgstr "Abgelehnt"
+
+msgid "Technical errors"
+msgstr "Technische Fehler"
+
+msgid "All time"
+msgstr "Gesamt"
+
+msgid "Last 7 days"
+msgstr "Letzte 7 Tage"
+
+msgid "Daily verification results for the last 7 days"
+msgstr "Tägliche Prüfergebnisse der letzten 7 Tage"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Statistics are currently unavailable."
+msgstr "Die Statistiken sind derzeit nicht verfügbar."
+
+msgid "Verification chart"
+msgstr "Prüfdiagramm"
+
+msgid "View debug log"
+msgstr "Debug-Protokoll anzeigen"
+
+msgid "Back to dashboard"
+msgstr "Zurück zum Dashboard"
