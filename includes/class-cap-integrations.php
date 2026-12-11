@@ -12,6 +12,7 @@ class Capconnect_Integrations
     private Capconnect_Widget $widget;
     private Capconnect_Login_Recovery $loginRecovery;
     private Capconnect_Login_Proof $loginProof;
+    private bool $cf7VerificationFailed = false;
 
     /**
      * Creates the form integrations and their login recovery dependency.
@@ -38,6 +39,7 @@ class Capconnect_Integrations
         (new Capconnect_WooCommerce($this->widget))->init();
         $this->initGravityFormsIntegration();
         $this->initForminatorIntegration();
+        $this->initContactForm7Integration();
 
         add_action('login_enqueue_scripts', [$this, 'enqueueNativeFormAssets']);
     }
@@ -117,6 +119,23 @@ class Capconnect_Integrations
         add_filter('forminator_render_button_markup', [$this, 'renderWidgetForminator'], 10, 2);
         add_filter('forminator_pagination_submit_markup', [$this, 'renderWidgetForminatorPagination']);
         add_filter('forminator_custom_form_submit_errors', [$this, 'validateForminatorToken'], 10, 3);
+    }
+
+    /** Registers Contact Form 7 rendering, spam verification, and message hooks. */
+    private function initContactForm7Integration(): void
+    {
+        if (! get_option('capconnect_protect_cf7', true)) {
+            return;
+        }
+
+        if (! $this->isContactForm7Active()) {
+            return;
+        }
+
+        add_filter('wpcf7_form_elements', [$this, 'renderWidgetContactForm7']);
+        add_filter('wpcf7_posted_data', [$this, 'stripContactForm7Token']);
+        add_filter('wpcf7_spam', [$this, 'validateContactForm7Token'], 9, 2);
+        add_filter('wpcf7_display_message', [$this, 'filterContactForm7Message'], 10, 2);
     }
 
     /**
@@ -440,6 +459,118 @@ class Capconnect_Integrations
         return $submit_errors;
     }
 
+    /** Injects the Cap challenge before Contact Form 7's submit control using W3C-valid markup. */
+    public function renderWidgetContactForm7(string $content): string
+    {
+        $this->widget->enqueueAssets();
+
+        $html = $this->widget->renderForMode();
+        if (get_option('capconnect_mode', 'widget') !== 'programmatic') {
+            $html = '<div class="cap-widget-wrapper">' . $html . '</div>';
+            $html .= '<div class="capconnect-error-message" role="alert" style="display: none;"></div>';
+        }
+
+        $challenge = '<div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">' . $html . '</div>';
+
+        return $this->insertBeforeSubmitControl($content, $challenge);
+    }
+
+    /** Removes the raw Cap token from Contact Form 7 posted data storage. */
+    public function stripContactForm7Token(array $postedData): array
+    {
+        unset($postedData['cap-token']);
+        return $postedData;
+    }
+
+    /** Verifies the Cap token during Contact Form 7 spam checks. */
+    public function validateContactForm7Token($spam, $submission = null): bool
+    {
+        $this->cf7VerificationFailed = false;
+
+        if ((bool) $spam) {
+            return true;
+        }
+
+        $token = $this->getToken();
+
+        if ($this->verifier->verify($token)) {
+            return false;
+        }
+
+        $this->cf7VerificationFailed = true;
+
+        if (is_object($submission) && method_exists($submission, 'add_spam_log')) {
+            $submission->add_spam_log([
+                'agent'  => 'capconnect',
+                'reason' => $token === ''
+                    ? __('Cap token is empty.', 'capconnect-for-wp')
+                    : __('Cap verification failed.', 'capconnect-for-wp'),
+            ]);
+        }
+
+        return true;
+    }
+
+    /** Replaces Contact Form 7's generic spam notice when Cap rejects a submission. */
+    public function filterContactForm7Message($message, $status = ''): string
+    {
+        if ((string) $status === 'spam' && $this->cf7VerificationFailed) {
+            $this->cf7VerificationFailed = false;
+            return $this->getVerificationFailedMessage();
+        }
+
+        return (string) $message;
+    }
+
+    /** Places block markup before the final submit control without nesting divs inside paragraphs. */
+    private function insertBeforeSubmitControl(string $content, string $block): string
+    {
+        $pattern = '/<(?:input\b[^>]*\btype\s*=\s*["\']?submit["\']?[^>]*>|button\b(?![^>]*\btype\s*=\s*["\']?(?:button|reset)["\']?)[^>]*>)/i';
+        if (! preg_match_all($pattern, $content, $matches, PREG_OFFSET_CAPTURE)) {
+            return $content . $block;
+        }
+
+        $lastMatch = end($matches[0]);
+        $submitOffset = (int) $lastMatch[1];
+        $before = substr($content, 0, $submitOffset);
+
+        $openParagraph = preg_match_all('/<p\b[^>]*>/i', $before, $pOpens, PREG_OFFSET_CAPTURE)
+            ? end($pOpens[0])
+            : null;
+        $closeParagraph = preg_match_all('/<\/p>/i', $before, $pCloses, PREG_OFFSET_CAPTURE)
+            ? end($pCloses[0])
+            : null;
+
+        if ($openParagraph !== null && ($closeParagraph === null || (int) $openParagraph[1] > (int) $closeParagraph[1])) {
+            $pOffset = (int) $openParagraph[1];
+            $pEndOffset = $pOffset + strlen($openParagraph[0]);
+            $between = substr($content, $pEndOffset, $submitOffset - $pEndOffset);
+
+            if (trim($between) === '' || $this->hasUnclosedInlineTags($between)) {
+                return substr($content, 0, $pOffset) . $block . substr($content, $pOffset);
+            }
+
+            $reopenTag = preg_replace('/\s+id\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $openParagraph[0]);
+            return $before . '</p>' . $block . ($reopenTag ?? '<p>') . substr($content, $submitOffset);
+        }
+
+        return $before . $block . substr($content, $submitOffset);
+    }
+
+    /** Checks whether a paragraph fragment leaves inline phrasing elements open. */
+    private function hasUnclosedInlineTags(string $html): bool
+    {
+        foreach (['label', 'span', 'a', 'strong', 'em'] as $tag) {
+            $opens = preg_match_all('/<' . $tag . '\b[^>]*>/i', $html);
+            $closes = preg_match_all('/<\/' . $tag . '>/i', $html);
+            if ($opens !== $closes) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Reads a scalar token; malformed payloads are treated as missing. */
     private function getToken(): string
     {
@@ -466,6 +597,12 @@ class Capconnect_Integrations
     private function isForminatorActive(): bool
     {
         return class_exists('Forminator');
+    }
+
+    /** Checks whether Contact Form 7 is active. */
+    private function isContactForm7Active(): bool
+    {
+        return class_exists('WPCF7') || defined('WPCF7_VERSION');
     }
 
     private function getVerificationFailedMessage(): string

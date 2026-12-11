@@ -420,6 +420,104 @@ async function main() {
         assert.deepEqual(visibleRetry, { aborted: true, cleared: true, retryAborted: false, attempts: 2, error: '' });
         console.log('Passed Gravity failed transport, retry and ambiguous late errors without resetting a replacement.');
 
+        for (const mode of ['programmatic', 'widget']) {
+            await setup({ mode });
+            await page.evaluate(({ mode, programmatic }) => {
+                const challenge = mode === 'programmatic'
+                    ? programmatic
+                    : '<div class="cap-widget-wrapper"><cap-widget></cap-widget><input type="hidden" name="cap-token"></div><div class="capconnect-error-message" role="alert" style="display:none"></div>';
+                document.body.insertAdjacentHTML('beforeend',
+                    '<div class="wpcf7 no-js"><form id="cf7-form" class="wpcf7-form" novalidate>'
+                    + '<input name="your-email" value="adam@example.test">'
+                    + '<div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">' + challenge + '</div>'
+                    + '<p><input type="submit" class="wpcf7-submit" value="Senden"></p>'
+                    + '</form></div>'
+                );
+                const form = document.getElementById('cf7-form');
+                if (mode === 'widget') {
+                    const widget = form.querySelector('cap-widget');
+                    const hidden = form.querySelector('input[name="cap-token"]');
+                    widget.addEventListener('solve', event => { hidden.value = event.detail.token; });
+                    widget.addEventListener('reset', () => { hidden.value = ''; });
+                }
+                window.cf7Requests = [];
+                window.cf7NextOutcome = 'mail_sent';
+                window.wpcf7 = {
+                    submit(target) {
+                        const data = Object.fromEntries(new FormData(target));
+                        window.cf7Requests.push(data);
+                        const outcome = window.cf7NextOutcome;
+                        if (outcome === 'network_error') return;
+                        setTimeout(() => {
+                            if (outcome === 'validation_failed') {
+                                target.dispatchEvent(new CustomEvent('wpcf7invalid', { bubbles: true, detail: { status: outcome } }));
+                            } else if (outcome === 'spam') {
+                                target.dispatchEvent(new CustomEvent('wpcf7spam', { bubbles: true, detail: { status: outcome } }));
+                            } else if (outcome === 'mail_sent') {
+                                target.dispatchEvent(new CustomEvent('wpcf7mailsent', { bubbles: true, detail: { status: outcome } }));
+                                target.reset();
+                            }
+                            target.dispatchEvent(new CustomEvent('wpcf7submit', { bubbles: true, detail: { status: outcome } }));
+                        }, 10);
+                    }
+                };
+                form.addEventListener('submit', event => { event.preventDefault(); window.wpcf7.submit(form, { submitter: event.submitter }); });
+                form.closest('.wpcf7').classList.replace('no-js', 'js');
+            }, { mode, programmatic });
+            await page.waitForTimeout(20);
+            if (mode === 'widget') {
+                await page.locator('#cf7-form input[type="submit"]').click();
+                assert.equal(await page.evaluate(() => cf7Requests.length), 0, 'Unconfirmed visible CF7 widget blocks click submission');
+                await page.evaluate(() => window.wpcf7.submit(document.getElementById('cf7-form')));
+                assert.equal(await page.evaluate(() => cf7Requests.length), 0, 'Unconfirmed visible CF7 widget blocks direct wpcf7.submit');
+                assert.equal(await page.locator('#cf7-form .capconnect-error-message').isVisible(), true);
+                assert.equal(await page.evaluate(() => solveAttempts), 0);
+                await page.evaluate(() => document.querySelector('#cf7-form cap-widget').solve());
+            }
+            await page.evaluate(() => { window.cf7NextOutcome = 'validation_failed'; window.solveDelay = 25; });
+            await page.locator('#cf7-form input[type="submit"]').click();
+            await page.waitForFunction(() => cf7Requests.length === 1);
+            const firstToken = await page.evaluate(() => cf7Requests[0]['cap-token']);
+            assert.match(firstToken, /^token-/);
+            await page.waitForTimeout(30);
+            assert.equal(await page.locator('#cf7-form input[name="cap-token"]').inputValue(), firstToken, 'CF7 field validation failure preserves unconsumed token');
+            await page.evaluate(() => { window.cf7NextOutcome = 'mail_sent'; });
+            await page.locator('#cf7-form input[type="submit"]').click();
+            await page.waitForFunction(() => cf7Requests.length === 2);
+            assert.equal(await page.evaluate(() => cf7Requests[1]['cap-token']), firstToken, 'Retry after field validation reuses unconsumed token');
+            await page.waitForFunction(() => !document.querySelector('#cf7-form input[name="cap-token"]').value);
+            if (mode === 'widget') {
+                assert.equal(await page.locator('#cf7-form cap-widget').evaluate(widget => widget.token), '');
+                await page.evaluate(() => document.querySelector('#cf7-form cap-widget').solve());
+            }
+            await page.evaluate(() => { window.cf7NextOutcome = 'spam'; });
+            await page.locator('#cf7-form input[type="submit"]').click();
+            await page.waitForFunction(() => cf7Requests.length === 3);
+            const secondToken = await page.evaluate(() => cf7Requests[2]['cap-token']);
+            assert.notEqual(secondToken, firstToken, 'CF7 submission after mail_sent uses a fresh token');
+            await page.waitForFunction(() => !document.querySelector('#cf7-form input[name="cap-token"]').value);
+            if (mode === 'widget') await page.evaluate(() => document.querySelector('#cf7-form cap-widget').solve());
+            await page.evaluate(() => { window.cf7NextOutcome = 'network_error'; });
+            await page.locator('#cf7-form input[type="submit"]').click();
+            await page.waitForFunction(() => cf7Requests.length === 4);
+            const thirdToken = await page.evaluate(() => cf7Requests[3]['cap-token']);
+            await page.evaluate(() => { window.cf7NextOutcome = 'mail_sent'; });
+            if (mode === 'programmatic') {
+                await page.locator('#cf7-form input[type="submit"]').click();
+                await page.waitForFunction(() => cf7Requests.length === 5);
+                assert.notEqual(await page.evaluate(() => cf7Requests[4]['cap-token']), thirdToken, 'Programmatic CF7 retry after network drop solves a fresh token');
+            } else {
+                await page.locator('#cf7-form input[type="submit"]').click();
+                assert.equal(await page.evaluate(() => cf7Requests.length), 4, 'Visible CF7 retry after network drop resets widget and asks for fresh confirmation');
+                assert.equal(await page.locator('#cf7-form cap-widget').evaluate(widget => widget.token), '');
+                await page.evaluate(() => document.querySelector('#cf7-form cap-widget').solve());
+                await page.locator('#cf7-form input[type="submit"]').click();
+                await page.waitForFunction(() => cf7Requests.length === 5);
+                assert.notEqual(await page.evaluate(() => cf7Requests[4]['cap-token']), thirdToken);
+            }
+        }
+        console.log('Passed Contact Form 7 visible and programmatic lifecycles, validation preservation, mail_sent/spam resets and network-drop recovery.');
+
         for (const outcome of ['success', 'error', 'unknown']) {
             await setup();
             let submittedToken = '';

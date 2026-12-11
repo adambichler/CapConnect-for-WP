@@ -7,6 +7,7 @@
     var loginTokens = new WeakMap();
     var gravityRegistries = new WeakSet();
     var gravityRequests = new Map();
+    var cf7Submitters = new WeakSet();
     var boundForminator = new WeakSet();
     var boundNativeForms = new WeakSet();
     var jqueryReady = false;
@@ -149,6 +150,7 @@
             state.submitting = false;
             state.gravitySubmitted = false;
             state.gravityPending = false;
+            state.cf7Submitted = false;
             var previous = state.barrier || state.promise;
             state.promise = null;
             if (state.cap) {
@@ -302,6 +304,7 @@
         if (!requireVisibleWidgets(form, event)) return;
         if (integration(form, 'forminator') && jqueryReady) return;
         if (integration(form, 'gravityforms') && window.gform && gravityRegistries.has(window.gform)) return;
+        if (integration(form, 'cf7') && window.wpcf7 && cf7Submitters.has(window.wpcf7.submit)) return;
         if (!activeField(form)) return;
         var submitter = event.submitter;
         waitForSubmission(form, event, function () {
@@ -437,9 +440,84 @@
         });
     }
 
+    /** Installs one async Contact Form 7 gate per loaded wpcf7.submit handler. */
+    function registerContactForm7() {
+        var cf7 = window.wpcf7;
+        if (!cf7 || typeof cf7.submit !== 'function' || cf7Submitters.has(cf7.submit)) return;
+        var originalSubmit = cf7.submit;
+        var wrappedSubmit = function (form) {
+            if (!form || !form.matches || !form.matches('form') || !integration(form, 'cf7')) {
+                return originalSubmit.apply(this, arguments);
+            }
+            if (form.wpcf7 && form.wpcf7.status === 'submitting') return;
+            var state = stateFor(form);
+            if (state.submitting) return;
+            if (state.cf7Submitted) reset(form);
+            if (!requireVisibleWidgets(form)) return;
+            var field = activeField(form);
+            var forward = function (ctx, callArgs) {
+                state.cf7Submitted = true;
+                var result = originalSubmit.apply(ctx, callArgs);
+                if (result && typeof result.then === 'function') {
+                    result.then(null, function () {
+                        if (states.get(form) === state) reset(form);
+                    });
+                }
+                return result;
+            };
+            if (!field || field.value) {
+                return forward(this, arguments);
+            }
+            state.submitting = true;
+            var generation = state.generation;
+            var self = this;
+            var args = Array.prototype.slice.call(arguments);
+            solve(form).then(function () {
+                setTimeout(function () {
+                    try {
+                        assertCurrent(form, state, generation);
+                        state.submitting = false;
+                        forward(self, args);
+                    } catch (error) {
+                        state.submitting = false;
+                        showError(form, error);
+                    }
+                }, 0);
+            }).catch(function (error) {
+                state.submitting = false;
+                showError(form, error);
+            });
+        };
+        cf7Submitters.add(wrappedSubmit);
+        cf7.submit = wrappedSubmit;
+    }
+
+    /** Resolves a protected Contact Form 7 form from a form or wrapper event target. */
+    function contactForm7FromEvent(event) {
+        var target = event.target;
+        if (!target || !target.matches) return null;
+        var form = target.matches('form') ? target : target.querySelector('form');
+        return form && integration(form, 'cf7') ? form : null;
+    }
+
+    /** Preserves unconsumed Contact Form 7 tokens when field validation or acceptance fails first. */
+    function keepContactForm7Token(event) {
+        var form = contactForm7FromEvent(event);
+        if (!form) return;
+        var state = states.get(form);
+        if (state) state.cf7Submitted = false;
+    }
+
+    /** Resets Contact Form 7 challenges after server-side Cap verification has consumed the token. */
+    function resetContactForm7(event) {
+        var form = contactForm7FromEvent(event);
+        if (form) reset(form);
+    }
+
     /** Binds existing and future Forminator forms before its delegated submit handler. */
     function syncIntegrations() {
         registerGravity();
+        registerContactForm7();
         var $ = window.jQuery;
         if (!$ || !document.body) return;
         if (!jqueryReady) {
@@ -458,7 +536,8 @@
         });
         document.querySelectorAll('form').forEach(function (form) {
             if (!boundNativeForms.has(form) && !integration(form, 'forminator') && !integration(form, 'gravityforms')
-                && !form.querySelector('[data-capconnect-wc="blocks"]') && form.querySelector(selector + ', cap-widget')) {
+                && !integration(form, 'cf7') && !form.querySelector('[data-capconnect-wc="blocks"]')
+                && form.querySelector(selector + ', cap-widget')) {
                 boundNativeForms.add(form);
                 $(form).on('submit.capconnect checkout_place_order.capconnect', gateNativeSubmission);
             }
@@ -466,7 +545,17 @@
     }
     document.addEventListener('gform/theme/scripts_loaded', registerGravity);
     document.addEventListener('gform/post_render', function (event) { if (event.detail) renderedGravity(event.detail.formId); });
-    document.addEventListener('DOMContentLoaded', syncIntegrations);
+    ['wpcf7invalid', 'wpcf7unaccepted'].forEach(function (name) {
+        document.addEventListener(name, keepContactForm7Token);
+    });
+    ['wpcf7mailsent', 'wpcf7mailfailed', 'wpcf7spam', 'wpcf7aborted'].forEach(function (name) {
+        document.addEventListener(name, resetContactForm7);
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+        syncIntegrations();
+        setTimeout(registerContactForm7, 0);
+    });
+    window.addEventListener('load', syncIntegrations);
 
     document.addEventListener('solve', function (event) {
         var form = event.target.closest && event.target.closest('form');
@@ -478,11 +567,18 @@
                 state.gravitySubmitted = false;
                 clearError(form);
             }
+            if (state && integration(form, 'cf7')) {
+                state.cf7Submitted = false;
+                clearError(form);
+            }
         }
     });
     document.addEventListener('reset', function (event) {
         var form = event.target.closest && event.target.closest('form');
         if (form) {
+            if (event.target === form && integration(form, 'cf7')) {
+                reset(form);
+            }
             loginTokens.delete(form);
             syncTwoFactor();
             syncWidgetRequirements();

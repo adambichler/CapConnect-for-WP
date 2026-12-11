@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       CapConnect for WP
  * Plugin URI:        https://github.com/adambichler/CapConnect-for-WP
- * Description:       Integrates the open-source TryCap widget into WordPress comments, login, registration, lost password, WooCommerce checkout and customer accounts, and Gravity Forms.
+ * Description:       Integrates the open-source TryCap widget into WordPress comments, login, registration, lost password, WooCommerce checkout and customer accounts, Gravity Forms, Forminator, and Contact Form 7.
  * Version:           1.4.6
  * Requires at least: 6.4
  * Requires PHP:      8.2

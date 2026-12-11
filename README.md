@@ -92,6 +92,7 @@ Toggle protection for individual native forms:
 - **WooCommerce** (default: unchecked; enabling it exposes independent WooCommerce settings, selected by default)
 - **Gravity Forms** (default: checked; active only if Gravity Forms is enabled)
 - **Forminator Forms** (default: checked; active only if Forminator is enabled)
+- **Contact Form 7** (default: checked; active only if Contact Form 7 is enabled)
 
 When WooCommerce protection is enabled, its tab provides independent controls for classic checkout, Block Checkout, My Account and checkout login, My Account and checkout registration, post-checkout registration, lost password, and password reset. Checkout protection applies to guest customers. When both checkout and checkout registration protection are enabled, one verification covers the attempt. Express guest payments require a valid token where checkout protection applies.
 
@@ -130,8 +131,9 @@ The plugin automatically integrates with the following WordPress forms upon acti
 | Password Reset       | `resetpass_form`                          | `validate_password_reset`      |
 | Gravity Forms        | `gform_submit_button`                     | `gform_validation`             |
 | Forminator           | Forminator submit button                  | Forminator submission errors  |
+| Contact Form 7       | `wpcf7_form_elements`                     | `wpcf7_spam`                   |
 
-Gravity Forms and Forminator integrations are only active if the corresponding plugins are installed and active. WooCommerce is configured separately in the WooCommerce tab and supports classic checkout, Block Checkout, customer login and registration, and password recovery.
+Gravity Forms, Forminator, and Contact Form 7 integrations are only active if the corresponding plugins are installed and active. WooCommerce is configured separately in the WooCommerce tab and supports classic checkout, Block Checkout, customer login and registration, and password recovery.
 
 ### Shortcode `[capconnect_widget]`
 

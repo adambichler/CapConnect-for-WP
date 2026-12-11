@@ -132,6 +132,22 @@ msgstr ""
 msgid "Protect Forminator Forms submissions"
 msgstr ""
 
+#: includes/class-cap-settings.php:694
+msgid "Contact Form 7"
+msgstr ""
+
+#: includes/class-cap-settings.php:700
+msgid "Protect Contact Form 7 submissions"
+msgstr ""
+
+#: includes/class-cap-integrations.php:515
+msgid "Cap token is empty."
+msgstr ""
+
+#: includes/class-cap-integrations.php:516
+msgid "Cap verification failed."
+msgstr ""
+
 #: includes/class-cap-settings.php:586
 msgid "Custom Styling"
 msgstr ""

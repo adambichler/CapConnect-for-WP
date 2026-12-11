@@ -8,7 +8,7 @@ Stable tag: 1.4.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Integrates Cap (self-hosted proof-of-work CAPTCHA) into WordPress comments, login, registration, lost password, WooCommerce checkout and customer accounts, and Gravity Forms.
+Integrates Cap (self-hosted proof-of-work CAPTCHA) into WordPress comments, login, registration, lost password, WooCommerce checkout and customer accounts, Gravity Forms, Forminator, and Contact Form 7.
 
 == Description ==
 
@@ -39,6 +39,7 @@ The Cap widget uses WebAssembly (WASM) for proof-of-work. This plugin bundles th
 * Protects WooCommerce classic and Block Checkout, customer login and registration, and password recovery with independent controls
 * Protects Gravity Forms (if Gravity Forms is active)
 * Protects Forminator forms (if Forminator is active)
+* Protects Contact Form 7 forms (if Contact Form 7 is active)
 * Shortcode `[capconnect_widget]` for use in any page or form builder
 * Shortcode `[capconnect_programmatic]` for programmatic Cap usage (headless mode)
 * Settings page under **Settings > CapConnect**
@@ -69,7 +70,7 @@ After activation, navigate to **Settings > CapConnect**. The settings are organi
     * **Alert Email** — Email address to receive notifications after a connection or configuration problem is confirmed. Leave blank to disable email alerts.
     * **Debug log retention (days)** — Keep diagnostic entries for 1 to 3650 days (default: `30`).
 * **Integrations Tab:**
-    * Enable or disable protection for WordPress forms, Gravity Forms, Forminator, and WooCommerce.
+    * Enable or disable protection for WordPress forms, Gravity Forms, Forminator, Contact Form 7, and WooCommerce.
 * **WooCommerce Tab:**
     * Independently protect classic checkout, Block Checkout, My Account login, checkout login, My Account registration, checkout registration, post-checkout registration, lost password, and password reset.
     * Checkout protection applies to guests. Checkout registration can be protected even when order protection is off; enabling both requires only one verification per attempt.
@@ -120,9 +121,9 @@ Cap itself is a proof-of-work system: it runs a computation in the browser and d
 
 Enable **Protect WooCommerce** under **Settings > CapConnect > Integrations**, review the selected areas in the WooCommerce tab, and save. All WooCommerce areas are selected by default and can be disabled independently.
 
-= Are Gravity Forms and Forminator supported? =
+= Are Gravity Forms, Forminator, and Contact Form 7 supported? =
 
-Yes. If either plugin is active and its integration is enabled in **Settings > CapConnect > Integrations**, CapConnect adds verification to its forms and rejects submissions without a valid token.
+Yes. If any of these plugins is active and its integration is enabled in **Settings > CapConnect > Integrations**, CapConnect adds verification to its forms and rejects submissions without a valid token.
 
 = What is the shortcode? =
 

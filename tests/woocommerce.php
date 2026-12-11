@@ -529,6 +529,7 @@ namespace {
     check($queuedScripts === [], 'Unconfigured frontend does not preload the runtime');
     if (!class_exists('Forminator')) { class Forminator {} }
     if (!class_exists('GFForms')) { class GFForms {} }
+    if (!class_exists('WPCF7')) { class WPCF7 {} }
     if (!class_exists('GFFormDisplay')) {
         class GFFormDisplay
         {
@@ -542,6 +543,7 @@ namespace {
     $native->init();
     check(isset($hooks['comment_form_logged_in_after'], $hooks['authenticate']), 'Signed-in comment widgets and final authentication guard are registered');
     check(isset($hooks['forminator_pagination_submit_markup']), 'Forminator pagination challenge is registered for configured forms');
+    check(isset($hooks['wpcf7_form_elements'], $hooks['wpcf7_posted_data'], $hooks['wpcf7_spam'], $hooks['wpcf7_display_message']), 'Contact Form 7 rendering, spam verification, and message hooks are registered by default');
     $widget->enqueueFrontendAssets();
     $widget->enqueueFrontendAssets();
     check(($queuedScripts['capconnect-forms'] ?? 0) === 1 && ($queuedScripts['capconnect-widget'] ?? 0) === 1, 'Runtime loads exactly once on a configured page without a form');
@@ -590,10 +592,50 @@ namespace {
     check($native->validateForminatorToken([], 1, []) === [], 'Forminator accepts a valid final submission token');
     check(!empty($native->validateForminatorToken([], 1, [])), 'Forminator rejects reuse of a consumed token');
     unset($_POST['cap-token']);
+    $cf7DefaultHtml = $native->renderWidgetContactForm7('<p><label>Email <input type="email" name="your-email" /></label></p><p><input class="wpcf7-form-control wpcf7-submit has-spinner" type="submit" value="Senden" /></p>');
+    check(str_contains($cf7DefaultHtml, 'data-capconnect-integration="cf7"') && str_contains($cf7DefaultHtml, '<cap-widget '), 'Contact Form 7 renders the visible widget with an explicit adapter marker');
+    check(str_contains($cf7DefaultHtml, '</p><div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">') && str_contains($cf7DefaultHtml, '</div><p><input class="wpcf7-form-control wpcf7-submit'), 'Contact Form 7 inserts the challenge block before the submit paragraph without nesting divs in paragraphs');
+    $cf7InlineHtml = $native->renderWidgetContactForm7('<p><span class="wpcf7-form-control-wrap"><input type="email" /></span> <input type="submit" value="Go" /></p>');
+    check(str_contains($cf7InlineHtml, '</span> </p><div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">') && str_contains($cf7InlineHtml, '</div><p><input type="submit" value="Go" /></p>'), 'Inline Contact Form 7 paragraphs split cleanly around the challenge block');
+    $cf7CustomHtml = $native->renderWidgetContactForm7('<div class="actions"><button type="submit">Send</button></div>');
+    check(str_contains($cf7CustomHtml, '<div class="actions"><div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">') && str_contains($cf7CustomHtml, '</div><button type="submit">Send</button></div>'), 'Custom Contact Form 7 submit wrappers receive the challenge directly before the button');
+    $cf7NoSubmitHtml = $native->renderWidgetContactForm7('<p><input type="text" name="your-name" /></p>');
+    check(str_ends_with($cf7NoSubmitHtml, '</div>'), 'Contact Form 7 appends the challenge when no submit control is present');
+    $options['capconnect_mode'] = 'programmatic';
+    $cf7ProgrammaticHtml = $native->renderWidgetContactForm7('<p><input type="submit" value="Senden" /></p>');
+    check(str_contains($cf7ProgrammaticHtml, 'capconnect-programmatic-wrapper') && str_contains($cf7ProgrammaticHtml, 'name="cap-token"'), 'Contact Form 7 supports programmatic verification');
+    unset($options['capconnect_mode']);
+    check($native->stripContactForm7Token(['your-name' => 'Adam', 'cap-token' => 'secret-token']) === ['your-name' => 'Adam'], 'Contact Form 7 strips raw Cap tokens from posted data storage');
+    $cf7Submission = new class {
+        public array $logs = [];
+        /** Records spam reasons in memory. */
+        public function add_spam_log(array $entry): void { $this->logs[] = $entry; }
+    };
+    $beforeCf7Verify = Capconnect_Verifier::$calls;
+    $_POST['cap-token'] = 'valid-cf7-skipped';
+    check($native->validateContactForm7Token(true, $cf7Submission) === true && Capconnect_Verifier::$calls === $beforeCf7Verify, 'Contact Form 7 skips Cap verification when a submission is already marked as spam');
+    check($native->filterContactForm7Message('Original CF7 spam', 'spam') === 'Original CF7 spam', 'Non-Cap spam keeps Contact Form 7 default spam message');
+    $_POST['cap-token'] = '';
+    check($native->validateContactForm7Token(false, $cf7Submission) === true, 'Contact Form 7 rejects submissions without a token');
+    check(end($cf7Submission->logs)['agent'] === 'capconnect', 'Contact Form 7 records Cap failures in the spam log');
+    $options['capconnect_verification_failed_label'] = 'Eigene Cap-Fehlermeldung';
+    check($native->filterContactForm7Message('Original CF7 spam', 'spam') === 'Eigene Cap-Fehlermeldung', 'Contact Form 7 displays the configured CapConnect error message on Cap rejection');
+    check($native->filterContactForm7Message('Original CF7 spam', 'spam') === 'Original CF7 spam', 'Contact Form 7 message override resets after one spam notice');
+    unset($options['capconnect_verification_failed_label']);
+    $_POST['cap-token'] = 'valid-cf7-once';
+    check($native->validateContactForm7Token(false, $cf7Submission) === false, 'Contact Form 7 accepts a valid token');
+    check($native->validateContactForm7Token(false, $cf7Submission) === true, 'Contact Form 7 rejects reuse of a consumed token');
+    unset($_POST['cap-token']);
+    $options['capconnect_protect_cf7'] = false;
+    $hooks = [];
+    $native->init();
+    check(!isset($hooks['wpcf7_form_elements'], $hooks['wpcf7_spam']), 'Disabled Contact Form 7 option registers no CF7 hooks');
+    unset($options['capconnect_protect_cf7']);
     foreach (['', ' ', 'invalid', ['valid-malformed'], 123] as $token) {
         $_POST = ['cap-token' => $token];
         check(!$native->validateGravityFormsToken($gravityValidation)['is_valid'], 'Gravity Forms rejects malformed tokens');
         check(!empty($native->validateForminatorToken([], 1, [])), 'Forminator rejects malformed tokens');
+        check($native->validateContactForm7Token(false, $cf7Submission) === true, 'Contact Form 7 rejects malformed tokens');
         configure(array_keys(Capconnect_WooCommerce::OPTIONS));
         $_POST = ['cap-token' => $token];
         check($woo->validateLogin(new WP_Error(), 'customer', 'password')->get_error_code() !== '', 'Woo login rejects malformed tokens');

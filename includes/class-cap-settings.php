@@ -435,6 +435,12 @@ class Capconnect_Settings
             'default'           => true,
         ]);
 
+        register_setting('capconnect_settings_group', 'capconnect_protect_cf7', [
+            'type'              => 'boolean',
+            'sanitize_callback' => 'wp_validate_boolean',
+            'default'           => true,
+        ]);
+
         register_setting('capconnect_settings_group', 'capconnect_initial_state_label', [
             'type'              => 'string',
             'sanitize_callback' => 'sanitize_text_field',
@@ -685,6 +691,18 @@ class Capconnect_Settings
             [
                 'field' => 'capconnect_protect_forminator',
                 'label' => __('Protect Forminator Forms submissions', 'capconnect-for-wp'),
+            ]
+        );
+
+        add_settings_field(
+            'capconnect_protect_cf7',
+            __('Contact Form 7', 'capconnect-for-wp'),
+            [$this, 'renderCheckboxField'],
+            'capconnect-settings',
+            'capconnect_forms_section',
+            [
+                'field' => 'capconnect_protect_cf7',
+                'label' => __('Protect Contact Form 7 submissions', 'capconnect-for-wp'),
             ]
         );
 
@@ -1329,6 +1347,8 @@ class Capconnect_Settings
             $disabled = true;
         } elseif ($field === 'capconnect_protect_forminator' && ! class_exists('Forminator')) {
             $disabled = true;
+        } elseif ($field === 'capconnect_protect_cf7' && ! class_exists('WPCF7') && ! defined('WPCF7_VERSION')) {
+            $disabled = true;
         }
 
         if ($disabled) {
@@ -1573,6 +1593,7 @@ class Capconnect_Settings
             'capconnect_protect_woocommerce',
             'capconnect_protect_gravityforms',
             'capconnect_protect_forminator',
+            'capconnect_protect_cf7',
             'capconnect_initial_state_label',
             'capconnect_initial_state_label_translations',
             'capconnect_verifying_label',

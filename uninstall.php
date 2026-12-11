@@ -24,7 +24,7 @@ $option_suffixes = [
     'woocommerce_enabled', 'protect_woocommerce_blocks', 'protect_woocommerce_login',
     'protect_woocommerce_checkout_login', 'protect_woocommerce_register', 'protect_woocommerce_checkout_register',
     'protect_woocommerce_after_register', 'protect_woocommerce_lostpassword', 'protect_woocommerce_resetpassword',
-    'protect_forminator', 'initial_state_label', 'initial_state_label_translations',
+    'protect_forminator', 'protect_cf7', 'initial_state_label', 'initial_state_label_translations',
     'verifying_label', 'verifying_label_translations', 'solved_label', 'solved_label_translations',
     'required_label', 'required_label_translations', 'verified_aria_label',
     'verified_aria_label_translations', 'verifying_aria_label',
