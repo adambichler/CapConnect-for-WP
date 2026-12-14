@@ -14,8 +14,8 @@ The current `capconnect_*` options, hooks, shortcodes, and `window.CAPCONNECT_CO
 
 ## Prerequisites
 
-- PHP 8.2+
-- WordPress 6.4+
+- PHP 8.2+ (tested up to PHP 8.6)
+- WordPress 6.4+ (tested up to WordPress 7.2)
 - A self-hosted Cap instance
 
 ---
@@ -234,6 +234,13 @@ Content-Security-Policy:
 Uninstalling through WordPress removes the plugin's saved settings, diagnostic log, and monitor state, including legacy `tpow_*` settings, and clears its scheduled connection checks.
 
 ## Changelog
+
+### 1.4.7
+
+- Verified compatibility with WordPress 7.2 and PHP 8.6.
+- Replaced deprecated jQuery `.attr('hidden', true)` and `.submit()` calls in the settings page with `.prop('hidden', true)` and `.trigger('submit')` for jQuery Migrate 3.6.0 and jQuery 4 compatibility.
+- Removed empty `action=""` attributes from the hidden settings reset forms for HTML5 compliance.
+- Added automated compatibility checks for PHP 8.2/8.6, WordPress 7.2, and jQuery Migrate 3.6.0.
 
 ### 1.4.6
 

@@ -87,13 +87,23 @@ async function main() {
     if (!process.env.CAPCONNECT_TEST_JQUERY) throw new Error('CAPCONNECT_TEST_JQUERY muss auf eine vollständige WordPress-jQuery-Datei zeigen.');
     const jquery = readFileSync(process.env.CAPCONNECT_TEST_JQUERY, 'utf8');
     if (!jquery.includes('jQuery') || jquery.length < 1000) throw new Error('Die jQuery-Testdatei ist leer oder unvollständig.');
+    const jqueryMigrate = process.env.CAPCONNECT_TEST_JQUERY_MIGRATE ? readFileSync(process.env.CAPCONNECT_TEST_JQUERY_MIGRATE, 'utf8') : '';
+    if (process.env.CAPCONNECT_TEST_JQUERY_MIGRATE && !jqueryMigrate.includes('migrateWarnings')) {
+        throw new Error('Die jQuery-Migrate-Testdatei ist leer oder unvollständig.');
+    }
+    const jqueryScripts = '<script>' + jquery + '</script>' + (jqueryMigrate ? '<script>' + jqueryMigrate + '</script>' : '');
     const browser = await chromium.launch({ channel: 'chrome', headless: true });
     try {
         const page = await browser.newPage();
         const failures = [];
+        const migrateWarnings = [];
         page.on('pageerror', error => failures.push(error.message));
+        page.on('console', message => {
+            const text = message.text();
+            if (text.includes('JQMIGRATE:') && !text.includes('Migrate is installed')) migrateWarnings.push(text);
+        });
         const settings = execFileSync('php', [resolve(__dirname, 'woocommerce.php'), '--settings-html'], { encoding: 'utf8' });
-        await page.route('http://capconnect.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><script>' + jquery + '</script></head><body>' + settings + '</body></html>' }));
+        await page.route('http://capconnect.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head>' + jqueryScripts + '</head><body>' + settings + '</body></html>' }));
         await page.goto('http://capconnect.test/#woocommerce');
         await page.waitForFunction(() => document.querySelector('[data-tab="forms"]').getAttribute('aria-selected') === 'true');
         assert.equal(await page.locator('[data-tab="forms"]').textContent(), 'Integrations');
@@ -112,11 +122,22 @@ async function main() {
         await page.locator('[data-tab="forms"]').focus();
         await page.keyboard.press('ArrowRight');
         assert.equal(await page.locator('[data-tab="styling"]').getAttribute('aria-selected'), 'true');
-        console.log('Passed settings tabs, immediate visibility, nine independent controls, retained values and keyboard navigation.');
+        await page.evaluate(() => {
+            window.confirm = () => true;
+            window.resetSubmissions = [];
+            jQuery('#capconnect-reset-form, #capconnect-reset-styles-form').on('submit', event => {
+                event.preventDefault();
+                window.resetSubmissions.push(event.currentTarget.id);
+            });
+        });
+        await page.locator('#capconnect-reset-trigger-btn').click();
+        await page.locator('#capconnect-reset-styles-trigger-btn').click();
+        assert.deepEqual(await page.evaluate(() => window.resetSubmissions), ['capconnect-reset-form', 'capconnect-reset-styles-form']);
+        console.log('Passed settings tabs, immediate visibility, nine independent controls, retained values, reset triggers and keyboard navigation.');
 
         await page.unroute('http://capconnect.test/**');
         const inactive = execFileSync('php', [resolve(__dirname, 'woocommerce.php'), '--inactive-settings-html'], { encoding: 'utf8' });
-        await page.route('http://capconnect.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><script>' + jquery + '</script>' + inactive }));
+        await page.route('http://capconnect.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head>' + jqueryScripts + '</head><body>' + inactive + '</body></html>' }));
         await page.goto('http://capconnect.test/inactive#woocommerce');
         await page.waitForFunction(() => document.querySelector('[data-tab="forms"]').getAttribute('aria-selected') === 'true');
         assert.equal(await page.locator('[data-tab="woocommerce"]').count(), 0);
@@ -300,8 +321,9 @@ async function main() {
 
         await page.goto('http://capconnect.test/');
         await page.evaluate(installMocks, { mode: 'programmatic' });
-        await page.setContent('<form class="checkout"><input name="email"><div data-capconnect-wc="checkout_register" hidden><div class="capconnect-programmatic-wrapper"><input type="hidden" name="cap-token"></div></div><button>Order</button></form><input type="checkbox" id="createaccount">');
+        await page.setContent('<!doctype html><form class="checkout"><input name="email"><div data-capconnect-wc="checkout_register" hidden><div class="capconnect-programmatic-wrapper"><input type="hidden" name="cap-token"></div></div><button>Order</button></form><input type="checkbox" id="createaccount">');
         await page.addScriptTag({ content: jquery });
+        if (jqueryMigrate) await page.addScriptTag({ content: jqueryMigrate });
         await page.addScriptTag({ path: resolve(root, 'assets/js/capconnect-forms.js') });
         await page.addScriptTag({ path: resolve(root, 'assets/js/capconnect-woocommerce.js') });
         await page.locator('form.checkout input[name="email"]').fill('adam@example.test');
@@ -431,7 +453,8 @@ async function main() {
             console.log('Passed ' + layout + ' WooCommerce layout isolation, visible widgets and error recovery across account, classic, Block and delayed forms.');
         }
         assert.deepEqual(failures, []);
-        console.log('No browser JavaScript errors.');
+        assert.deepEqual(migrateWarnings, []);
+        console.log('No browser JavaScript errors or jQuery Migrate warnings.');
     } finally { await browser.close(); }
 }
 module.exports = { installMocks };

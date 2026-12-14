@@ -38,10 +38,11 @@ Das ersetzt nicht die folgenden Prüfungen auf deiner Testinstallation.
 
 WordPress 7.2 / PHP 8.6
 ------------------------
-Die Kompatibilitäts-Workflowdatei prüft PHP 8.2 und 8.6, WordPress 7.2 RC1
-und die isolierten Browserabläufe mit dem zugehörigen jQuery. Vor der Freigabe
-die folgenden Fälle zusätzlich auf einer lokalen Testinstallation mit der
-endgültigen WordPress-Version und den tatsächlich verwendeten Plugins prüfen.
+Die Kompatibilitäts-Workflowdatei prüft PHP 8.2 und 8.6, WordPress 7.2
+und die isolierten Browserabläufe mit dem zugehörigen jQuery und jQuery
+Migrate 3.6.0 (`CAPCONNECT_TEST_JQUERY_MIGRATE`). Vor der Freigabe die
+folgenden Fälle zusätzlich auf einer lokalen Testinstallation mit
+WordPress 7.2 und den tatsächlich verwendeten Plugins prüfen.
 WP_DEBUG und WP_DEBUG_LOG aktivieren; SCRIPT_DEBUG aktiviert jQuery Migrate
 mit sichtbaren Warnungen. Debug-Protokoll und Browserkonsole prüfen.
 

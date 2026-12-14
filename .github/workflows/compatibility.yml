@@ -27,9 +27,9 @@ jobs:
         run: |
           php -d error_reporting=-1 tests/woocommerce.php
           php -d error_reporting=-1 tests/monitor.php
-      - name: Download WordPress 7.2 RC1 and WooCommerce 9.9.6 fixtures
+      - name: Download WordPress 7.2 and WooCommerce 9.9.6 fixtures
         run: |
-          curl --fail --location --silent --show-error https://wordpress.org/wordpress-7.2-RC1.zip -o /tmp/wordpress.zip
+          curl --fail --location --silent --show-error https://wordpress.org/wordpress-7.2.zip -o /tmp/wordpress.zip
           unzip -q /tmp/wordpress.zip -d /tmp/wp-test
           curl --fail --location --silent --show-error https://downloads.wordpress.org/plugin/woocommerce.9.9.6.zip -o /tmp/woocommerce.zip
           unzip -q /tmp/woocommerce.zip -d /tmp/wp-test/wordpress/wp-content/plugins
@@ -47,9 +47,9 @@ jobs:
           node-version: '22'
       - name: Install browser test dependency
         run: npm install --prefix /tmp/capconnect-test-deps --no-save playwright@1.56.1
-      - name: Download WordPress 7.2 RC1 and Forminator 1.56.2 fixtures
+      - name: Download WordPress 7.2 and Forminator 1.56.2 fixtures
         run: |
-          curl --fail --location --silent --show-error https://wordpress.org/wordpress-7.2-RC1.zip -o /tmp/wordpress.zip
+          curl --fail --location --silent --show-error https://wordpress.org/wordpress-7.2.zip -o /tmp/wordpress.zip
           unzip -q /tmp/wordpress.zip -d /tmp/wp-test
           curl --fail --location --silent --show-error https://downloads.wordpress.org/plugin/forminator.1.56.2.zip -o /tmp/forminator.zip
           unzip -q /tmp/forminator.zip -d /tmp/wp-test
@@ -57,6 +57,7 @@ jobs:
         env:
           NODE_PATH: /tmp/capconnect-test-deps/node_modules
           CAPCONNECT_TEST_JQUERY: /tmp/wp-test/wordpress/wp-includes/js/jquery/jquery.js
+          CAPCONNECT_TEST_JQUERY_MIGRATE: /tmp/wp-test/wordpress/wp-includes/js/jquery/jquery-migrate.js
           CAPCONNECT_TEST_FORMINATOR: /tmp/wp-test/forminator/assets/js/front/front.submit.js
         run: |
           node tests/woocommerce-browser.cjs

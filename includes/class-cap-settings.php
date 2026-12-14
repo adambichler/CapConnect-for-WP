@@ -1058,12 +1058,12 @@ class Capconnect_Settings
                 </div>
             </form>
 
-            <form id="capconnect-reset-form" method="post" action="" style="display:none;">
+            <form id="capconnect-reset-form" method="post" style="display:none;">
                 <?php wp_nonce_field('capconnect_reset_settings_nonce', 'capconnect_reset_nonce'); ?>
                 <input type="hidden" name="capconnect_reset_settings" value="1" />
             </form>
 
-            <form id="capconnect-reset-styles-form" method="post" action="" style="display:none;">
+            <form id="capconnect-reset-styles-form" method="post" style="display:none;">
                 <?php wp_nonce_field('capconnect_reset_style_settings_nonce', 'capconnect_reset_style_nonce'); ?>
                 <input type="hidden" name="capconnect_reset_style_settings" value="1" />
             </form>
@@ -1169,7 +1169,7 @@ class Capconnect_Settings
                     }
                     $tabs.removeClass('nav-tab-active').attr({'aria-selected': 'false', tabindex: '-1'});
                     $selected.addClass('nav-tab-active').attr({'aria-selected': 'true', tabindex: '0'});
-                    $tabContents.hide().attr('hidden', true);
+                    $tabContents.hide().prop('hidden', true);
                     document.getElementById('capconnect-tab-' + tabId).hidden = false;
                     $('#capconnect-tab-' + tabId).show();
                     try { sessionStorage.setItem('capconnect_active_tab', tabId); } catch (error) { /* Storage is optional. */ }
@@ -1208,7 +1208,7 @@ class Capconnect_Settings
                 $('#capconnect-reset-trigger-btn').on('click', function (e) {
                     e.preventDefault();
                     if (confirm('<?php echo esc_js(__('Are you sure you want to reset all settings? This will clear all configuration and styles.', 'capconnect-for-wp')); ?>')) {
-                        $('#capconnect-reset-form').submit();
+                        $('#capconnect-reset-form').trigger('submit');
                     }
                 });
 
@@ -1216,7 +1216,7 @@ class Capconnect_Settings
                 $('#capconnect-reset-styles-trigger-btn').on('click', function (e) {
                     e.preventDefault();
                     if (confirm('<?php echo esc_js(__('Are you sure you want to reset all style settings to defaults?', 'capconnect-for-wp')); ?>')) {
-                        $('#capconnect-reset-styles-form').submit();
+                        $('#capconnect-reset-styles-form').trigger('submit');
                     }
                 });
             });
