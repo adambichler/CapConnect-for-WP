@@ -457,10 +457,11 @@
             var field = activeField(form);
             var forward = function (ctx, callArgs) {
                 state.cf7Submitted = true;
+                var submittedGeneration = state.generation;
                 var result = originalSubmit.apply(ctx, callArgs);
                 if (result && typeof result.then === 'function') {
                     result.then(null, function () {
-                        if (states.get(form) === state) reset(form);
+                        if (states.get(form) === state && state.generation === submittedGeneration) reset(form);
                     });
                 }
                 return result;
@@ -492,11 +493,11 @@
         cf7.submit = wrappedSubmit;
     }
 
-    /** Resolves a protected Contact Form 7 form from a form or wrapper event target. */
+    /** Resolves a protected Contact Form 7 form from a form or .wpcf7 wrapper event target. */
     function contactForm7FromEvent(event) {
         var target = event.target;
         if (!target || !target.matches) return null;
-        var form = target.matches('form') ? target : target.querySelector('form');
+        var form = target.matches('form') ? target : (target.matches('.wpcf7') ? target.querySelector('form') : null);
         return form && integration(form, 'cf7') ? form : null;
     }
 

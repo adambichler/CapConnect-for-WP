@@ -543,7 +543,7 @@ namespace {
     $native->init();
     check(isset($hooks['comment_form_logged_in_after'], $hooks['authenticate']), 'Signed-in comment widgets and final authentication guard are registered');
     check(isset($hooks['forminator_pagination_submit_markup']), 'Forminator pagination challenge is registered for configured forms');
-    check(isset($hooks['wpcf7_form_elements'], $hooks['wpcf7_posted_data'], $hooks['wpcf7_spam'], $hooks['wpcf7_display_message']), 'Contact Form 7 rendering, spam verification, and message hooks are registered by default');
+    check(isset($hooks['wpcf7_form_elements'], $hooks['wpcf7_posted_data'], $hooks['wpcf7_spam'], $hooks['wpcf7_display_message'], $hooks['wpcf7_submission_result']), 'Contact Form 7 rendering, spam verification, and message hooks are registered by default');
     $widget->enqueueFrontendAssets();
     $widget->enqueueFrontendAssets();
     check(($queuedScripts['capconnect-forms'] ?? 0) === 1 && ($queuedScripts['capconnect-widget'] ?? 0) === 1, 'Runtime loads exactly once on a configured page without a form');
@@ -595,6 +595,11 @@ namespace {
     $cf7DefaultHtml = $native->renderWidgetContactForm7('<p><label>Email <input type="email" name="your-email" /></label></p><p><input class="wpcf7-form-control wpcf7-submit has-spinner" type="submit" value="Senden" /></p>');
     check(str_contains($cf7DefaultHtml, 'data-capconnect-integration="cf7"') && str_contains($cf7DefaultHtml, '<cap-widget '), 'Contact Form 7 renders the visible widget with an explicit adapter marker');
     check(str_contains($cf7DefaultHtml, '</p><div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">') && str_contains($cf7DefaultHtml, '</div><p><input class="wpcf7-form-control wpcf7-submit'), 'Contact Form 7 inserts the challenge block before the submit paragraph without nesting divs in paragraphs');
+    check($native->renderWidgetContactForm7($cf7DefaultHtml) === $cf7DefaultHtml, 'Repeated Contact Form 7 rendering is idempotent');
+    $cf7DataTypeHtml = $native->renderWidgetContactForm7('<p><input type="text" data-type="submit" name="field" /></p><p><input type="submit" value="Senden" /></p>');
+    check(str_contains($cf7DataTypeHtml, 'name="field" /></p><div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">'), 'Contact Form 7 does not confuse data-type="submit" with a real submit control');
+    $cf7UnclosedBoldHtml = $native->renderWidgetContactForm7('<p><b>Action <input type="submit" value="Go" /></b></p>');
+    check(str_starts_with($cf7UnclosedBoldHtml, '<div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">') && str_contains($cf7UnclosedBoldHtml, '</div><p><b>Action '), 'Unclosed phrasing tags inside a paragraph keep the challenge outside the paragraph');
     $cf7InlineHtml = $native->renderWidgetContactForm7('<p><span class="wpcf7-form-control-wrap"><input type="email" /></span> <input type="submit" value="Go" /></p>');
     check(str_contains($cf7InlineHtml, '</span> </p><div class="capconnect-cf7-wrapper" data-capconnect-integration="cf7">') && str_contains($cf7InlineHtml, '</div><p><input type="submit" value="Go" /></p>'), 'Inline Contact Form 7 paragraphs split cleanly around the challenge block');
     $cf7CustomHtml = $native->renderWidgetContactForm7('<div class="actions"><button type="submit">Send</button></div>');
@@ -621,6 +626,12 @@ namespace {
     $options['capconnect_verification_failed_label'] = 'Eigene Cap-Fehlermeldung';
     check($native->filterContactForm7Message('Original CF7 spam', 'spam') === 'Eigene Cap-Fehlermeldung', 'Contact Form 7 displays the configured CapConnect error message on Cap rejection');
     check($native->filterContactForm7Message('Original CF7 spam', 'spam') === 'Original CF7 spam', 'Contact Form 7 message override resets after one spam notice');
+    $_POST['cap-token'] = 'invalid-for-clear';
+    check($native->validateContactForm7Token(false, $cf7Submission) === true, 'Contact Form 7 rejects invalid token before clearing state');
+    $native->clearContactForm7RejectedState(['status' => 'spam'], $cf7Submission);
+    check($native->filterContactForm7Message('Original CF7 spam', 'spam') === 'Original CF7 spam', 'Clearing submission result prevents stale CapConnect message overrides');
+    $_POST['cap-token'] = 'valid-' . str_repeat('a', 5000);
+    check($native->validateContactForm7Token(false, $cf7Submission) === true, 'Oversized Cap tokens are rejected locally without being accepted');
     unset($options['capconnect_verification_failed_label']);
     $_POST['cap-token'] = 'valid-cf7-once';
     check($native->validateContactForm7Token(false, $cf7Submission) === false, 'Contact Form 7 accepts a valid token');

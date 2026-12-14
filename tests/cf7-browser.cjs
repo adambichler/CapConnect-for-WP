@@ -200,10 +200,13 @@ async function main() {
             assert.notEqual(requests[3].token, requests[2].token);
             assert.equal(await page.locator('input[name="cap-token"]').inputValue(), '');
 
-            // 5. Explicit form reset clears any solved token cleanly without sending.
+            // 5. Explicit form reset clears any solved token cleanly without sending, while unrelated body events do not.
             if (mode === 'widget') await page.evaluate(() => document.querySelector('cap-widget').solve());
             else await page.evaluate(() => window.CAPCONNECT_FORMS.solve(document.querySelector('form.wpcf7-form')));
-            assert.match(await page.locator('input[name="cap-token"]').inputValue(), /^token-/);
+            const beforeUnrelated = await page.locator('input[name="cap-token"]').inputValue();
+            assert.match(beforeUnrelated, /^token-/);
+            await page.evaluate(() => document.body.dispatchEvent(new CustomEvent('wpcf7spam', { bubbles: true })));
+            assert.equal(await page.locator('input[name="cap-token"]').inputValue(), beforeUnrelated, 'Unrelated ancestor events do not reset a CF7 form');
             await page.evaluate(() => document.querySelector('form.wpcf7-form').reset());
             assert.equal(await page.locator('input[name="cap-token"]').inputValue(), '');
             if (mode === 'widget') {

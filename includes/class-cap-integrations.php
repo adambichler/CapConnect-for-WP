@@ -12,7 +12,7 @@ class Capconnect_Integrations
     private Capconnect_Widget $widget;
     private Capconnect_Login_Recovery $loginRecovery;
     private Capconnect_Login_Proof $loginProof;
-    private bool $cf7VerificationFailed = false;
+    private ?object $cf7RejectedSubmission = null;
 
     /**
      * Creates the form integrations and their login recovery dependency.
@@ -136,6 +136,7 @@ class Capconnect_Integrations
         add_filter('wpcf7_posted_data', [$this, 'stripContactForm7Token']);
         add_filter('wpcf7_spam', [$this, 'validateContactForm7Token'], 9, 2);
         add_filter('wpcf7_display_message', [$this, 'filterContactForm7Message'], 10, 2);
+        add_filter('wpcf7_submission_result', [$this, 'clearContactForm7RejectedState'], 10, 2);
     }
 
     /**
@@ -460,8 +461,13 @@ class Capconnect_Integrations
     }
 
     /** Injects the Cap challenge before Contact Form 7's submit control using W3C-valid markup. */
-    public function renderWidgetContactForm7(string $content): string
+    public function renderWidgetContactForm7($content): string
     {
+        $content = (string) $content;
+        if (str_contains($content, 'data-capconnect-integration="cf7"')) {
+            return $content;
+        }
+
         $this->widget->enqueueAssets();
 
         $html = $this->widget->renderForMode();
@@ -476,8 +482,12 @@ class Capconnect_Integrations
     }
 
     /** Removes the raw Cap token from Contact Form 7 posted data storage. */
-    public function stripContactForm7Token(array $postedData): array
+    public function stripContactForm7Token($postedData): array
     {
+        if (! is_array($postedData)) {
+            return [];
+        }
+
         unset($postedData['cap-token']);
         return $postedData;
     }
@@ -485,7 +495,7 @@ class Capconnect_Integrations
     /** Verifies the Cap token during Contact Form 7 spam checks. */
     public function validateContactForm7Token($spam, $submission = null): bool
     {
-        $this->cf7VerificationFailed = false;
+        $this->cf7RejectedSubmission = null;
 
         if ((bool) $spam) {
             return true;
@@ -497,7 +507,7 @@ class Capconnect_Integrations
             return false;
         }
 
-        $this->cf7VerificationFailed = true;
+        $this->cf7RejectedSubmission = is_object($submission) ? $submission : new \stdClass();
 
         if (is_object($submission) && method_exists($submission, 'add_spam_log')) {
             $submission->add_spam_log([
@@ -514,18 +524,45 @@ class Capconnect_Integrations
     /** Replaces Contact Form 7's generic spam notice when Cap rejects a submission. */
     public function filterContactForm7Message($message, $status = ''): string
     {
-        if ((string) $status === 'spam' && $this->cf7VerificationFailed) {
-            $this->cf7VerificationFailed = false;
+        if ((string) $status === 'spam' && $this->isCurrentCf7Rejection()) {
+            $this->cf7RejectedSubmission = null;
             return $this->getVerificationFailedMessage();
         }
 
         return (string) $message;
     }
 
+    /** Clears per-submission rejection state once Contact Form 7 builds the submission result. */
+    public function clearContactForm7RejectedState($result, $submission = null)
+    {
+        if ($this->cf7RejectedSubmission !== null && ($submission === null || $submission === $this->cf7RejectedSubmission)) {
+            $this->cf7RejectedSubmission = null;
+        }
+
+        return $result;
+    }
+
+    /** Checks whether the active Contact Form 7 submission matches the recorded Cap rejection. */
+    private function isCurrentCf7Rejection(): bool
+    {
+        if ($this->cf7RejectedSubmission === null) {
+            return false;
+        }
+
+        if (class_exists('WPCF7_Submission') && method_exists('WPCF7_Submission', 'get_instance')) {
+            $current = \WPCF7_Submission::get_instance();
+            if ($current !== null) {
+                return $current === $this->cf7RejectedSubmission;
+            }
+        }
+
+        return true;
+    }
+
     /** Places block markup before the final submit control without nesting divs inside paragraphs. */
     private function insertBeforeSubmitControl(string $content, string $block): string
     {
-        $pattern = '/<(?:input\b[^>]*\btype\s*=\s*["\']?submit["\']?[^>]*>|button\b(?![^>]*\btype\s*=\s*["\']?(?:button|reset)["\']?)[^>]*>)/i';
+        $pattern = '/<(?:input\b[^>]*\s+type\s*=\s*["\']?submit["\']?[^>]*>|button\b(?![^>]*\s+type\s*=\s*["\']?(?:button|reset)["\']?)[^>]*>)/i';
         if (! preg_match_all($pattern, $content, $matches, PREG_OFFSET_CAPTURE)) {
             return $content . $block;
         }
@@ -557,13 +594,29 @@ class Capconnect_Integrations
         return $before . $block . substr($content, $submitOffset);
     }
 
-    /** Checks whether a paragraph fragment leaves inline phrasing elements open. */
+    /** Checks whether a paragraph fragment leaves non-void HTML elements open. */
     private function hasUnclosedInlineTags(string $html): bool
     {
-        foreach (['label', 'span', 'a', 'strong', 'em'] as $tag) {
-            $opens = preg_match_all('/<' . $tag . '\b[^>]*>/i', $html);
-            $closes = preg_match_all('/<\/' . $tag . '>/i', $html);
-            if ($opens !== $closes) {
+        $voidTags = [
+            'area', 'base', 'br', 'col', 'embed', 'hr', 'img',
+            'input', 'link', 'meta', 'param', 'source', 'track', 'wbr',
+        ];
+        $depth = [];
+
+        if (! preg_match_all('/<(\/?)([a-z][a-z0-9]*)\b[^>]*(\/?)>/i', $html, $tags, PREG_SET_ORDER)) {
+            return false;
+        }
+
+        foreach ($tags as $tag) {
+            $name = strtolower($tag[2]);
+            if (in_array($name, $voidTags, true) || $tag[3] === '/') {
+                continue;
+            }
+            $depth[$name] = ($depth[$name] ?? 0) + ($tag[1] === '/' ? -1 : 1);
+        }
+
+        foreach ($depth as $count) {
+            if ($count !== 0) {
                 return true;
             }
         }
@@ -571,12 +624,17 @@ class Capconnect_Integrations
         return false;
     }
 
-    /** Reads a scalar token; malformed payloads are treated as missing. */
+    /** Reads a bounded scalar token; malformed or oversized payloads are treated as missing. */
     private function getToken(): string
     {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce is verified by the surrounding WordPress/WooCommerce context before this hook runs.
         $token = $_POST['cap-token'] ?? '';
-        return is_string($token) ? sanitize_text_field(wp_unslash($token)) : '';
+        if (! is_string($token)) {
+            return '';
+        }
+
+        $sanitized = sanitize_text_field(wp_unslash($token));
+        return strlen($sanitized) <= 4096 ? $sanitized : '';
     }
 
     /**
