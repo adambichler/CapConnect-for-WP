@@ -2,9 +2,9 @@
 Contributors: adambichler
 Tags: captcha, spam, proof-of-work, comments, login
 Requires at least: 6.4
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.4.6
+Stable tag: 1.4.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,12 @@ Use `[capconnect_widget]` to embed the Cap widget in any page or custom form.
 The legacy `[tpow_widget]` and `[tpow_programmatic]` shortcodes continue to work for existing content.
 
 == Changelog ==
+
+= 1.4.7 =
+* Verified compatibility with WordPress 7.2 and PHP 8.6.
+* Replaced deprecated jQuery `.attr('hidden', true)` and `.submit()` calls in the settings page with `.prop('hidden', true)` and `.trigger('submit')` for jQuery Migrate 3.6.0 and jQuery 4 compatibility.
+* Removed empty `action=""` attributes from the hidden settings reset forms for HTML5 compliance.
+* Added automated compatibility checks for PHP 8.2/8.6, WordPress 7.2, and jQuery Migrate 3.6.0.
 
 = 1.4.6 =
 * Added an administrator debug log with aggregated events, bounded storage, and configurable retention.
