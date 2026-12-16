@@ -12,6 +12,7 @@ Bei Playwright außerhalb des Projekts NODE_PATH auf dessen node_modules setzen.
 php tests/woocommerce.php
 node tests/woocommerce-browser.cjs
 node tests/forms-browser.cjs
+node tests/instrumentation-browser.cjs
 node tests/visible-browser.cjs [optionale lokal gespeicherte Formular-HTML-Dateien]
 php tests/native-runtime.php
 

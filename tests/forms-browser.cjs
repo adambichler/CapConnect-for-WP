@@ -58,7 +58,7 @@ async function main() {
         /** Installs only a fake transport; all submit handling comes from the original Forminator script. */
         async function loadForminator() {
             await page.evaluate(() => {
-                window.ForminatorFront = { ajaxUrl: '/mock-forminator', cform: { error: 'Fehler' } };
+                window.ForminatorFront = { ajaxUrl: '/mock-forminator', quiz: { view_results: 'Ergebnisse anzeigen' }, cform: { error: 'Fehler' } };
                 window.pluginRequests = [];
                 window.submitArguments = [];
                 window.nativeSubmitters = [];

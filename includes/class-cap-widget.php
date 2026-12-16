@@ -60,7 +60,7 @@ class Capconnect_Widget
             'capconnect-widget',
             CAPCONNECT_PLUGIN_URL . 'assets/js/capconnect-widget.js',
             [],
-            CAPCONNECT_VERSION,
+            CAPCONNECT_VERSION . '-widget-0.1.66',
             ['strategy' => 'defer', 'in_footer' => true]
         );
 

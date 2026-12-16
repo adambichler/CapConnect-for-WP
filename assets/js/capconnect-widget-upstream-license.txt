@@ -1,4 +1,4 @@
-Upstream components: @cap.js/widget 0.1.58 and @cap.js/wasm 0.0.8.
+Upstream components: @cap.js/widget 0.1.66 and @cap.js/wasm 0.0.8.
 
 Copyright 2025 Tiago
 

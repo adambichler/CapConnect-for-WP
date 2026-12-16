@@ -28,7 +28,7 @@ This plugin communicates with your own self-hosted Cap server to verify proof-of
 
 **WebAssembly module**
 
-The Cap widget uses WebAssembly (WASM) for proof-of-work. This plugin bundles the Cap widget 0.1.58 and both WASM solvers locally (`assets/wasm/cap_wasm_bg.wasm` and `assets/wasm/hashwx.wasm`) — no external CDN is required at runtime.
+The Cap widget uses WebAssembly (WASM) for proof-of-work. This plugin bundles the Cap widget 0.1.66 and both WASM solvers locally (`assets/wasm/cap_wasm_bg.wasm` and `assets/wasm/hashwx.wasm`) — no external CDN is required at runtime.
 
 **Features:**
 
