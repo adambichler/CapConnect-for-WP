@@ -5,3 +5,6 @@
 README.md
 LOCAL_FORK_NOTES.txt
 tests
+.DS_Store
+review_artifacts
+undefined

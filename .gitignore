@@ -2,3 +2,7 @@ LOCAL_FORK_NOTES.txt
 cap-captcha-wordpress-main
 AGENTS.md
 /dist/
+
+.DS_Store
+/review_artifacts/
+/undefined/
