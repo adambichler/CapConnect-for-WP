@@ -4,7 +4,7 @@ Tags: captcha, spam, proof-of-work, comments, login
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.2
-Stable tag: 1.4.6
+Stable tag: 1.4.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,10 @@ Use `[capconnect_widget]` to embed the Cap widget in any page or custom form.
 The legacy `[tpow_widget]` and `[tpow_programmatic]` shortcodes continue to work for existing content.
 
 == Changelog ==
+
+= 1.4.7 =
+* Updated the bundled Cap widget to 0.1.66 to fix false automated-browser detections in Chrome on macOS during HashWX challenges.
+* Added regression tests for visible and hidden widgets. With instrumentation enabled, the Cap server can run scripts with access to the page. Only configure a trusted Cap server.
 
 = 1.4.6 =
 * Added an administrator debug log with aggregated events, bounded storage, and configurable retention.

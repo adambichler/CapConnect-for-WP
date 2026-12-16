@@ -235,6 +235,11 @@ Uninstalling through WordPress removes the plugin's saved settings, diagnostic l
 
 ## Changelog
 
+### 1.4.7
+
+- Updated the bundled Cap widget to 0.1.66 to fix false automated-browser detections in Chrome on macOS during HashWX challenges.
+- Added regression tests for visible and hidden widgets. With instrumentation enabled, the Cap server can run scripts with access to the page. Only configure a trusted Cap server.
+
 ### 1.4.6
 
 - Added an administrator debug log with aggregated events, bounded storage, and configurable retention.
